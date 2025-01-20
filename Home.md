@@ -7,24 +7,25 @@
 # Table des matières
 
 1. [Introduction](#introduction)
-2. [Problèmes de l'application reprise](#problems)
+2. [Problèmes de l'application reprise](#problèmes)
 3. [Mise à jour des dépendances](#update)
 4. [Fonctionnalités](#features)
-   1. [Génération d'images](#imagesgen)
+   1. [Génération d'images](#génération-dimages)
    2. [WebAssembly](#wasm)
-   3. [Modes de jeu](#modes)
+   3. [Modes de jeu](#modes-de-jeu)
    4. [Algorithme Minimax](#minimax)
    5. [GoRythm](#gorythm)
-5. [Analyse statique](#staticcheck)
-6. [Tests unitaires et coverage](#unittests)
+5. [Analyse statique](#analyse-statique)
+6. [Tests unitaires et coverage](#test-unitaires)
 7. [Pipeline Github CI/CD](#pipeline)
-8. [Conclusion](#conclusion)
+8. [Améliorations](#améliorations)
+9. [Conclusion](#conclusion)
 
 # Introduction
 
-C'était long
+Le projet GoRythm implémente un jeu basé sur le rythme en utilisant le langage de programmation Go et la bibliothèque de jeu 2D Ebitengine. La logique du jeu est compilée en WebAssembly et peut être jouée dans un navigateur web. Le projet comprend plusieurs fonctionnalités avancées telles expliquée par la suite.
 
-# Problems
+# Problèmes
 
 L'application initiale présentait plusieurs problèmes, notamment des dépendances obsolètes, un code peu lisible et non conforme aux bonnes pratiques, ainsi que des fonctionnalités limitées. Nous avons identifié les points suivants à améliorer :
 
@@ -35,16 +36,16 @@ L'application initiale présentait plusieurs problèmes, notamment des dépendan
 5. Pas de mode de jeu contre l'ordinateur.
 6. Structure de code monolithique.
 
-Lors de la reprise du code sur github : https://github.com/LempekPL/GoTicTacToe \
+Lors de la reprise du code sur github *https://github.com/LempekPL/GoTicTacToe*, 
 Il y avait quelque problèmes, notamment une erreur de détection dans la victoire, des packages déprécié, des nombres magiques ou encore le faite que tout était dans un fichier. Dans un premier temps, il a fallu comprendre le code puis pouvoir l'adapter à nos besoin.
 
 # Update
 
-Vu que le repository git a eu sa dernière update il y a 4 ans, certain package devait être mis à jour. Notamment le `ebiten/v2/text` qui est maintenant `ebiten/v2/text/v2`
+Vu que le repository git a eu sa dernière update il y a 4 ans, certains packages devaient être mis à jour. Notamment le `ebiten/v2/text` qui est maintenant `ebiten/v2/text/v2`. Nous avons également mis à jour d'autres dépendances pour garantir la compatibilité avec les versions récentes de Go et des bibliothèques utilisées. Cette mise à jour a permis de bénéficier des dernières fonctionnalités et corrections de bugs des bibliothèques, assurant ainsi une meilleure stabilité et performance du projet.
 
 # Features
 
-## ImagesGen
+## Génération d'images
 
 Les images du jeu, auparavant stockées sous forme de fichiers statiques, sont désormais générées dynamiquement lors de l'initialisation de la partie. Cela présente plusieurs avantages :
 
@@ -60,7 +61,7 @@ Le jeu a été compilé pour être exécuté directement dans un navigateur web 
 
 Une problèmatique était que certaines ressources (comme les images et fichiers audio) devaient être accessibles directement depuis le navigateur, même après la compilation en WASM. Pour résoudre ce problème, nous avons embarqué ces ressources dans le binaire du jeu sous forme d’un tableau binaire. Ces données sont ensuite décodées et chargées dynamiquement à l’exécution.
 
-## Modes
+## Modes de jeu
 
 Nous avons ajouté plusieurs modes de jeu :
 1. PVP - Classic
@@ -122,17 +123,46 @@ Pour éviter des parties trop courtes, une mécanique spéciale est intégrée a
 
 Cette règle change la manière de jouer au TicTacToe pour atteindre la victoire.
 
-# StaticCheck
+# Analyse statique
 
+Nous avons utiliser L'outil `golangci-lint`, qui regroupe plusieurs linters pour effectuer une analyse approfondie et automatisée du code Go. Cet outil permet de détecter une multitude de problèmes potentiels dans le code, tels que :
 
-# UnitTests
+- Problèmes de style : Non-respect des conventions de style Go.
+- Erreurs de logique : Détections d'erreurs communes dans le code, comme des variables non utilisées ou des erreurs de syntaxe.
+- Problèmes de performance : Code inefficace ou potentiellement coûteux en termes de ressources.
+- Vulnérabilités de sécurité : Utilisation de pratiques de programmation potentiellement dangereuses ou obsolètes.
+- Code mort : Détection de fonctions, variables ou packages inutilisés.
 
-Des tests unitaires ont été ajoutés pour couvrir la majeure partie du code. Nous avons utilisé le framework de test intégré de Go pour écrire et exécuter ces tests, et nous avons vérifié la couverture de code pour nous assurer que les tests couvrent bien les différentes parties du projet.
+# Test unitaires
 
+Des tests unitaires ont été ajoutés pour assurer le bon fonctionnement et la stabilité du code, en ayant une couverture du code au mieux. Cependant, certaines parties du projet, comme les éléments graphiques, sont plus difficiles à tester de manière unitaire.
+
+Nous avons également intégré des tests de type fuzzing dans notre stratégie de tests. Le fuzzing est une méthode de test où des entrées aléatoires (générées à partir de seed spécifiques) sont envoyées à l'application pour découvrir des comportements inattendus ou des erreurs.
+
+Cela permet de générer une grande variété de cas d'usage imprévus qui pourraient ne pas être capturés par les tests unitaires traditionnels. Le fuzzing est particulièrement utile pour identifier des erreurs dans des situations complexes ou lorsqu'il est difficile de couvrir tous les scénarios manuellement.
 
 # Pipeline
+Nous avons mis en place un pipeline CI/CD sur GitHub Actions pour automatiser les tests et le déploiement. Le pipeline est défini dans le fichier [.github/workflows/workflow.yml](.github/workflows/workflow.yml) et comprend les étapes suivantes :
 
+   1. **Pre-commit** : Exécute les hooks de pre-commit pour vérifier le style de code et les erreurs courantes.
+   2. **Build** : Compile le projet et génère les artefacts nécessaires.
+   3. **Tests** : Exécute les tests unitaires et de fuzzing pour vérifier la stabilité et la fiabilité du code.
+   4. **Déploiement** : Déploie la version WebAssembly du jeu sur GitHub Pages.
+
+Ce pipeline assure que chaque modification du code est correctement testée et déployée, garantissant ainsi une qualité de code élevée et une livraison continue des fonctionnalités. En automatisant ces processus, nous avons pu réduire les erreurs humaines et accélérer le cycle de développement, permettant ainsi une itération rapide et efficace sur le projet.
+
+# Améliorations
+
+Nous avons différentes features supplémentaires à notre jeu actuel :
+
+- Chargement de musique personnalisée
+- Améliorations de l'interface
+- CPU pour le mode GoRythm
+- Mode de jeu avec des vies (GoRythm)
+- Classements
 
 # Conclusion
 
-:GopherHappy:
+Ce projet nous a permis de mettre en pratique la théorie apprise lors de la première partie du cours.
+
+En travaillant sur ce projet, nous avons rencontré et résolu divers défis techniques, ce qui nous a permis de renforcer nos connaissances dans ce langage et sur des projets de développement.
