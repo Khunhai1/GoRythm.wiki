@@ -6,20 +6,25 @@
 
 # Table des matières
 
-1. [Introduction](#introduction)
-2. [Problèmes de l'application reprise](#problèmes)
-3. [Mise à jour des dépendances](#update)
-4. [Fonctionnalités](#features)
-   1. [Génération d'images](#génération-dimages)
-   2. [WebAssembly](#wasm)
-   3. [Modes de jeu](#modes-de-jeu)
-   4. [Algorithme Minimax](#minimax)
-   5. [GoRythm](#gorythm)
-5. [Analyse statique](#analyse-statique)
-6. [Tests unitaires et coverage](#test-unitaires)
-7. [Pipeline Github CI/CD](#pipeline)
-8. [Améliorations](#améliorations)
-9. [Conclusion](#conclusion)
+- [Programmation Go - Mini-projet Tic-Tac-Toe](#programmation-go---mini-projet-tic-tac-toe)
+- [Table des matières](#table-des-matières)
+- [Introduction](#introduction)
+- [Problèmes](#problèmes)
+- [Update](#update)
+- [Features](#features)
+  - [Génération d'images](#génération-dimages)
+  - [WASM](#wasm)
+  - [Modes de jeu](#modes-de-jeu)
+  - [Minimax](#minimax)
+    - [Principe de fonctionnement](#principe-de-fonctionnement)
+  - [GoRythm](#gorythm)
+    - [Principe du mode](#principe-du-mode)
+    - [Mécanique de jeu](#mécanique-de-jeu)
+- [Analyse statique](#analyse-statique)
+- [Test unitaires](#test-unitaires)
+- [Pipeline](#pipeline)
+- [Améliorations](#améliorations)
+- [Conclusion](#conclusion)
 
 # Introduction
 
@@ -55,11 +60,15 @@ Les images du jeu, auparavant stockées sous forme de fichiers statiques, sont d
 
 - Flexibilité pour personnaliser les visuels sans modifier les ressources préexistantes.
 
+Le code générant les images se trouve dans le package `internal/generation`.
+
 ## WASM
 
 Le jeu a été compilé pour être exécuté directement dans un navigateur web grâce à WebAssembly (WASM). Cela permet de convertir du code Go en un format exécutable par les navigateurs, offrant la possibilité de jouer sans installation.
 
 Une problèmatique était que certaines ressources (comme les images et fichiers audio) devaient être accessibles directement depuis le navigateur, même après la compilation en WASM. Pour résoudre ce problème, nous avons embarqué ces ressources dans le binaire du jeu sous forme d’un tableau binaire. Ces données sont ensuite décodées et chargées dynamiquement à l’exécution.
+
+Cette opération est faite automatiquement dans le job "Build" du pipeline CI/CD (voir section Pipeline).
 
 ## Modes de jeu
 
@@ -71,11 +80,15 @@ Nous avons ajouté plusieurs modes de jeu :
 
 Il y a donc la possibilité de jouer soit contre une autre personne ou un ordinateur, il y a 2 difficultés d'ordinateur sur le mode classique de TicTacToe
 
+Le mode EasyCPU est un mode de jeu contre l'ordinateur où l'ordinateur joue de manière aléatoire, le mode HardCPU est un mode de jeu contre l'ordinateur où l'ordinateur joue de manière optimale grâce à l'algorithme Minimax.
+
 Le mode GoRythm est uniquement contre un autre joueur, le principe est de pouvoir généré un score selon le timing à laquel on va placer notre symbole sur la grille, le gagnant est défini par le score mais la victoire rapporte aussi des points
 
 ## Minimax
 
 L’algorithme Minimax a été implémenté pour permettre à l’ordinateur de jouer de manière optimale en explorant toutes les possibilités de jeu afin de déterminer le meilleur coup à chaque tour.
+
+L'algorithme implémenté se trouve dans `game/algorithms.go`.
 
 ### Principe de fonctionnement
 Le Minimax repose sur une représentation de la partie sous forme d’un arbre de décision, où :
@@ -109,11 +122,14 @@ Notre idée principale était ce mode de jeu, permettre de pouvoir jouer avec un
 
 L’objectif est de placer ses symboles sur la grille au bon moment, en suivant un indicateur visuel synchronisé avec une musique. Trois fenêtres de timing sont disponibles :
 
-- Timing parfait : Le placement le plus précis, rapportant le maximum de points.
-- Timing correct : Une précision moyenne, offrant un score modéré.
-- Timing imprécis : Un placement hors du bon moment, qui rapporte peu ou pas de points.
+- Timing parfait : Le placement le plus précis, rapportant le maximum de points (300).
+- Timing correct : Une précision moyenne, offrant un score modéré (100).
+- Timing imprécis : Un placement hors du bon moment, qui rapporte peu ou pas de points (50).
+- Quand le timing est raté complètement, le joueur ne gagne pas de points mais son coup est quand même joué.
 
-La victoire est définie par l'accumulation des points, mais un alignement de trois symboles (horizontalement, verticalement ou en diagonale) offre des points supplémentaire. L'alignement 
+La victoire est définie par l'accumulation des points, mais un alignement de trois symboles (horizontalement, verticalement ou en diagonale) offre des points supplémentaire. L'alignement de trois symboles est donc un bonus pour le joueur.
+
+La partie s'arrête lorsque l'un des joueurs a aligé 3 symboles ou que la musique est terminée.
 
 ### Mécanique de jeu
 Pour éviter des parties trop courtes, une mécanique spéciale est intégrée après 3 symboles d'un joueur :
@@ -145,19 +161,19 @@ Cela permet de générer une grande variété de cas d'usage imprévus qui pourr
 Nous avons mis en place un pipeline CI/CD sur GitHub Actions pour automatiser les tests et le déploiement. Le pipeline est défini dans le fichier [.github/workflows/workflow.yml](.github/workflows/workflow.yml) et comprend les étapes suivantes :
 
    1. **Pre-commit** : Exécute les hooks de pre-commit pour vérifier le style de code et les erreurs courantes.
-   2. **Build** : Compile le projet et génère les artefacts nécessaires.
-   3. **Tests** : Exécute les tests unitaires et de fuzzing pour vérifier la stabilité et la fiabilité du code.
-   4. **Déploiement** : Déploie la version WebAssembly du jeu sur GitHub Pages.
+      1. **Analyse statique** : Utilise `golangci-lint` pour effectuer une analyse statique du code et détecter les problèmes potentiels. Nous avons gardé la configuration par défaut de `golangci-lint`.
+   2. **Build** : Compile le projet et génère les artefacts nécessaires pour le déploiement sur GitHub Pages. Effectue également les tests unitaires.
+   3. **Déploiement** : Déploie la version WebAssembly du jeu sur GitHub Pages.
 
 Ce pipeline assure que chaque modification du code est correctement testée et déployée, garantissant ainsi une qualité de code élevée et une livraison continue des fonctionnalités. En automatisant ces processus, nous avons pu réduire les erreurs humaines et accélérer le cycle de développement, permettant ainsi une itération rapide et efficace sur le projet.
 
 # Améliorations
 
-Nous avons différentes features supplémentaires à notre jeu actuel :
+Nous avons pensé à différentes features supplémentaires à notre jeu actuel :
 
-- Chargement de musique personnalisée
+- Chargement de musiques personnalisées
 - Améliorations de l'interface
-- CPU pour le mode GoRythm
+- Jouer contre l'ordinateur sur le mode GoRythm
 - Mode de jeu avec des vies (GoRythm)
 - Classements
 
@@ -165,4 +181,4 @@ Nous avons différentes features supplémentaires à notre jeu actuel :
 
 Ce projet nous a permis de mettre en pratique la théorie apprise lors de la première partie du cours.
 
-En travaillant sur ce projet, nous avons rencontré et résolu divers défis techniques, ce qui nous a permis de renforcer nos connaissances dans ce langage et sur des projets de développement.
+En travaillant sur ce projet, nous avons rencontré et résolu divers défis techniques, ce qui nous a permis de renforcer nos connaissances dans ce langage et sur des projets de développement. Nous avons appris comment fonctionnait le moteur de jeu EbitEngine et comment améliorer le code de base. Nous avons également réussi à bien collaborer ensemble, pas seulement en se séparant les tâches, mais aussi en travaillant ensemble pour résoudre les problèmes rencontrés. 
