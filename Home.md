@@ -1,8 +1,8 @@
 # Programmation Go - Mini-projet Tic-Tac-Toe
 
-Auteurs : Elian Waeber & Valentin Roch
-Date : 20.01.2025
-Version : 1.1
+- Auteurs : Elian Waeber & Valentin Roch
+- Date : 20.01.2025
+- Version : 1.1
 
 # Table des matières
 
